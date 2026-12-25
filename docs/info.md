@@ -1,20 +1,17 @@
-<!---
-
-This file is used to generate your project datasheet. Please fill in the information below and delete any unused
-sections.
-
-You can also include images in this folder and reference them in the markdown. Each image must be less than
-512 kb in size, and the combined size of all images must be less than 1 MB.
--->
-
 ## How it works
 
-Explain how your project works
+Mimic is a small programmable pin processor (16-bit instructions, 64 words, two-level call stack,
+bit timer, open-drain support). A host loads a program over SPI on `ui[2:0]`; the program drives
+the bidirectional pins. A model unit holds a learned state machine (up to 8 states and 8 one-byte
+commands) so the chip can impersonate an SPI device and run test sequences against the real one.
+Model learning runs on the host.
 
 ## How to test
 
-Explain how to use your project
+Set the clock to 50 MHz, reset, load a program from `tools/programs.py` (assembled with
+`tools/asm.py`) through the host port, then raise `ui[3]` (RUN). Simulation instructions are in
+`TESTING.md`.
 
 ## External hardware
 
-List external hardware used in your project (e.g. PMOD, LED display, etc), if any
+A host microcontroller (the demo board's RP2350), a device to talk to, and pull-ups for I2C.
