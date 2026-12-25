@@ -10,13 +10,7 @@ module tb;
     wire line2 = uio_oe[2] ? uio_out[2] : dev2;
     wire line3 = uio_oe[3] ? uio_out[3] : dev3;
     assign uio_in = {4'hF, line3, line2, line1, line0};
-`ifdef GL_TEST
-    wire VPWR = 1'b1, VGND = 1'b0;
-`endif
     tt_um_shau08_mimic dut (
-`ifdef GL_TEST
-        .VPWR(VPWR), .VGND(VGND),
-`endif
         .ui_in(ui_in), .uo_out(uo_out), .uio_in(uio_in), .uio_out(uio_out),
                      .uio_oe(uio_oe), .ena(ena), .clk(clk), .rst_n(rst_n));
 endmodule
