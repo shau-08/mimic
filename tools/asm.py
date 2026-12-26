@@ -54,3 +54,11 @@ def assemble(src):
         words.append(OPS[op] << 12 | f << 8 | arg)
     if len(words) > 64: raise ValueError(f"program is {len(words)} words, memory holds 64")
     return words
+
+if __name__ == "__main__":
+    import sys
+    if len(sys.argv) != 2:
+        sys.exit("usage: python3 -m tools.asm program.mim")
+    words = assemble(open(sys.argv[1]).read())
+    print("\n".join(f"{i:02d}: {w:04x}" for i, w in enumerate(words)))
+    print("load frame: 01 00 " + " ".join(f"{w >> 8:02x} {w & 255:02x}" for w in words))

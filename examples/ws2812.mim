@@ -1,0 +1,16 @@
+; WS2812 ("NeoPixel") LED driver on PIN0, for a 50 MHz clock.
+; Each data bit: high 20 cycles (0.4 us) for a 0, or 40 cycles (0.8 us) for a 1.
+; The host sends bytes in green, red, blue order, most significant bit first.
+        ldp 62              ; one bit every 62 cycles (1.24 us)
+        set 0, 0
+byte:   pull                ; wait for a byte from the host
+        ldx 7
+        tsync
+bit:    tick                ; wait for the next bit slot
+        set 0, 1 [15]       ; every bit starts high
+        nop [3]             ; 20 cycles so far
+        out 0 [15]          ; drive the data bit: 0 ends the pulse here
+        nop [3]             ; 40 cycles so far
+        set 0, 0            ; a 1 ends its pulse here
+        jmp x-- bit
+        jmp byte

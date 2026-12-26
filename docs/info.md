@@ -15,3 +15,5 @@ Set the clock to 50 MHz, reset, load a program from `tools/programs.py` (assembl
 ## External hardware
 
 A host microcontroller (the demo board's RP2350), a device to talk to, and pull-ups for I2C.
+
+See [architecture](architecture.md) and [instruction set](isa.md).
