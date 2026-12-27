@@ -32,6 +32,11 @@ number of states beyond the learned model. It does not prove equivalence to any 
 
 ## Limits
 
-Learning is SPI only and has been tested only on simulated devices, before synthesis.
+Learning is SPI only and has been tested only on simulated devices. The full test runs on the
+source; a short one (3 states, 3 commands) also passes on the gate netlist.
+
+The clone cannot answer arbitrarily fast. The tests measure its fixed delay with the first
+command; with a 10-cycle device that measurement was wrong and longer delays then mismatched.
+With 30 cycles or more for the shortest command, the tests pass. The exact floor is not measured.
 Nothing has run on an FPGA or silicon. Replies that depend on the outside world, large memory
 contents and secrets cannot be learned.

@@ -11,4 +11,9 @@ In a GitHub Codespace or any Linux machine with Python 3 and Icarus Verilog:
 
 `make` can exit successfully even when a test fails, so run the check_results lines.
 
-Not covered: gate-level simulation of the learning tests, timing on silicon, real devices.
+Not covered: the full learning test at gate level, timing on silicon, real devices.
+
+Learn and clone, short version (also run on the gate netlist):
+
+    cd test && make -f Makefile.learn COCOTB_TEST_MODULES=test_learn_small
+    sh learn_gates.sh      # gate netlist; see the top of the script for what it needs
