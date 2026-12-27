@@ -17,3 +17,15 @@ Learn and clone, short version (also run on the gate netlist):
 
     cd test && make -f Makefile.learn COCOTB_TEST_MODULES=test_learn_small
     sh learn_gates.sh      # gate netlist; see the top of the script for what it needs
+
+Ordinary SPI flash (full run is slow in Icarus; needs `pip install verilator`, 5.036 or later):
+
+    cd test
+    export PATH="$(python3 -c 'import os,verilator;print(os.path.dirname(verilator.__file__))')/bin:$PATH"
+    make -f Makefile.learn SIM=verilator SIM_BUILD=sim_vl COCOTB_TEST_MODULES=test_flash \
+        EXTRA_ARGS="--timing -Wno-fatal --timescale 1ns/1ps"
+    python3 -m cocotb_tools.check_results results_learn.xml
+
+Formal proofs (yosys only):
+
+    sh formal/prove.sh

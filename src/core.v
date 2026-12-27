@@ -124,4 +124,20 @@ module core (
             end
         end
     end
+
+`ifdef FORMAL
+    reg f_past = 0;
+    always @(posedge clk) f_past <= 1;
+    always @(posedge clk) if (f_past) begin
+        // reset or RUN low releases every pin and clears the halt
+        if ($past(!rst_n || !run)) assert (pin_oe == 0 && pin_out == 0 && pc == 0 && !halted);
+        // nothing moves unless an instruction executes
+        if ($past(rst_n && run && !exec))
+            assert (pc == $past(pc) && pin_oe == $past(pin_oe) && pin_out == $past(pin_out));
+        // HALT holds until RUN goes low
+        if ($past(rst_n && run && halted)) assert (halted);
+        assert (!tx_pop || !tx_empty);
+        assert (!rx_push || !rx_full);
+    end
+`endif
 endmodule

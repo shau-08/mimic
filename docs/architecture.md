@@ -13,13 +13,40 @@
 
 ## Learn, check, impersonate
 
-1. The pin program resets the device, sends a command sequence and times each reply.
+1. The pin program puts the device in a known state, sends a command sequence and reads replies.
 2. Host software (`mimic/learn.py`) builds a state machine from the results.
 3. The chip runs further test words itself and halts at the first mismatch.
-4. The table is loaded and the clone program answers as the device would.
+4. The table is loaded and a clone program answers as the device would.
 
 The check is bounded: it can only guarantee agreement if the real device has at most a stated
 number of states beyond the learned model. It does not prove equivalence to any device.
+
+Two program sets use the same chip logic:
+
+| | Ordinary SPI (`flash_*`) | Ready-wire device (`probe_*`, `clone`) |
+|---|---|---|
+| Wires | SCK, MOSI, MISO, CS | Also READY and device reset |
+| Reply | In the second byte of the frame | In the next frame |
+| Also learns | Replies only | Replies and busy time |
+| Needs | Commands that are safe to send twice | A device built to that interface |
+
+The ordinary SPI test learns a simplified flash model (read ID, read status, write enable and
+disable, sleep, wake; 4 states). It is our own model, not checked against a real part. The test
+runs near 4.5 MHz SCK. The clone needs a pause between bytes (0.5 us in the test) to choose its
+reply; the shortest workable pause is not measured, and many controllers leave none.
+
+## Formal checks
+
+`sh formal/prove.sh` (needs yosys) proves by induction:
+
+- reset or RUN low releases all pins and clears the program counter and halt;
+- pins and program counter change only when an instruction executes, and HALT holds;
+- the engine never pops an empty queue or pushes a full one;
+- each queue holds at most 4 bytes, and a host read never advances past an empty queue.
+
+Assumptions: reset at the first clock, and programs are loaded (command `01`) only while RUN is
+low. The queue properties have not been proven without the second one. The model unit is replaced
+by free signals, so nothing is proven about it, and protocol behaviour is not covered.
 
 ## Results at commit aa82fba (before this documentation was added)
 
@@ -32,10 +59,10 @@ number of states beyond the learned model. It does not prove equivalence to any 
 
 ## Limits
 
-Learning is SPI only and has been tested only on simulated devices. The full test runs on the
-source; a short one (3 states, 3 commands) also passes on the gate netlist.
+Learning is SPI only and has been tested only on simulated devices. The full tests run on the
+source; short ones also pass on the gate netlist.
 
-The clone cannot answer arbitrarily fast. The tests measure its fixed delay with the first
+With the ready wire, the clone cannot answer arbitrarily fast. The tests measure its fixed delay with the first
 command; with a 10-cycle device that measurement was wrong and longer delays then mismatched.
 With 30 cycles or more for the shortest command, the tests pass. The exact floor is not measured.
 Nothing has run on an FPGA or silicon. Replies that depend on the outside world, large memory

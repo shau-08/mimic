@@ -1,8 +1,9 @@
 # Mimic: a programmable protocol emulator that learns devices
 
 An ASIC for Tiny Tapeout (IHP) that runs protocols as small loaded programs. With learning
-software on the host, it can also learn an SPI device, check the learned model itself and then
-answer in the device's place.
+software on the host, it can also learn a simple SPI device, check the learned model itself and
+answer in its place. So far this is shown in simulation only; see the
+[conditions](docs/architecture.md#learn-check-impersonate).
 
 - [Architecture, results and limits](docs/architecture.md)
 - [Instruction set and host port](docs/isa.md)
@@ -28,3 +29,4 @@ timing on purpose, update the limits in `test/test_example.py`.
 | SPI controller (modes 0 to 3), target (mode 0) | `tools/programs.py` |
 | I2C controller, including clock stretching | `tools/programs.py` |
 | WS2812 LED output | `examples/ws2812.mim` |
+| Learn and clone over ordinary SPI (simplified flash model) | `tools/programs.py`, `test/test_flash.py` |

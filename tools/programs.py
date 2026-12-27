@@ -207,3 +207,80 @@ skip: set 4, 1
     set 2, z
     jmp top
 """
+
+# Ordinary SPI (mode 0): no READY or reset wire. Pins: 0 SCK, 1 MOSI, 2 MISO, 3 CS.
+# Each command is sent alone (so it takes effect on CS rising), then sent again with a
+# second byte to read the reply. This is only valid for commands that are safe to repeat.
+# Every word starts with ABh (leave power-down) and 04h (clear write enable).
+_FLASH_PROBE = """
+    set 3, 1
+    set 0, 0
+word: ldo 0xAB
+    call short
+    ldo 0x04
+    call short
+    m start
+next: m sym
+    jmp 1 done
+    call short
+    mov osr, isr         ; ISR holds the command, read back from MOSI
+    call long            ; reply arrives in ISR
+{BODY}
+done: {DONE}
+short: set 3, 0 [4]
+    ldx 7
+sbit: out 1 [3]
+    set 0, 1 [3]
+    in 1
+    set 0, 0
+    jmp x-- sbit
+    set 3, 1
+    ldy 10
+gap: nop [15]            ; about 3.7 us for the part to wake or sleep
+    jmp y-- gap
+    ret
+long: set 3, 0 [4]
+    call byte
+    ldo 0 [15]
+    call byte
+    set 3, 1 [12]
+    ret
+byte: ldx 7
+bit: out 1 [3]
+    set 0, 1 [3]
+    in 2
+    set 0, 0
+    jmp x-- bit
+    ret
+"""
+
+def flash_query():
+    return _FLASH_PROBE.replace("{BODY}", "    push\n    m measlo\n    push\n    m meashi\n    push\n    jmp next").replace("{DONE}", "halt")
+
+def flash_test():
+    return _FLASH_PROBE.replace("{BODY}", "    m check\n    jmp 1 stop\n    jmp next").replace(
+        "{DONE}", "m nextword\n    jmp 0 word\nstop: halt")
+
+def flash_clone():
+    """Answers as the learned part: command byte in, reply during the next byte."""
+    return """
+top: set 2, z
+    wait 3 0
+    ldx 7
+cmd: wait 0 1
+    in 1
+    wait 0 0
+    jmp x-- cmd
+    m look
+    m reply
+    ldx 7
+bit: out 2
+poll: in 3             ; CS rose: the frame had no second byte
+    jmp 1 top
+    in 0
+    jmp 0 poll
+    wait 0 0
+    jmp x-- bit
+    wait 3 1
+    jmp top
+"""

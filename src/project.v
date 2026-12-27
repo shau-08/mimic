@@ -98,6 +98,29 @@ module tt_um_shau08_mimic (
         .go(mgo), .mop(mop), .isr(misr), .dev_reset_pin(dev_rst),
         .value(mvalue), .flag(mflag), .cd_busy(cd_busy), .fail(fail), .pos(pos), .mids(mids)
     );
+`ifdef FORMAL
+    reg f_past = 0;
+    always @(posedge clk) f_past <= 1;
+    wire [2:0] f_tx = tx_w - tx_r, f_rx = rx_w - rx_r;      // bytes held
+    always @(posedge clk) begin
+        if (!f_past) assume (!rst_n);
+        else begin
+`ifndef ALLOW_LOAD_WHILE_RUNNING
+            // documented rule: load a program (command 01) only while RUN is low
+            if (byte_done && phase == 2'd0 && byte_in == 8'h01) assume (!run);
+`endif
+            assert (f_tx <= 3'd4);
+            assert (f_rx <= 3'd4);
+            // the host read pointer only advances past a byte that exists
+            if (byte_done && phase == 2'd2 && cmd == 8'h03 && rx_sent) assert (!rx_empty);
+            // helper invariants needed by the induction
+            if (phase == 2'd1) assert (cmd == 8'h01 || cmd == 8'h04 || cmd == 8'h06);
+            if (phase == 2'd3) assert (cmd == 8'h01);
+            if (rx_sent) assert (cmd == 8'h03 && phase == 2'd2);
+            if (rx_sent && rx_empty) assert (bitn == 0 && sck_d);
+        end
+    end
+`endif
     assign uo_out = {3'b0, late, halted, !tx_full, !rx_empty, out_sh[7]};
     wire _unused = &{ena, ui_in[7:4], 1'b0};
 endmodule
