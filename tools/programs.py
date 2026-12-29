@@ -284,3 +284,104 @@ poll: in 3             ; CS rose: the frame had no second byte
     wait 3 1
     jmp top
 """
+
+# I2C (experimental). Pins: 0 SCL, 1 SDA, both open drain. The part is at address 50h.
+# One symbol is two transactions: write the command byte, then read one byte back.
+# m sym runs after the address so the command is still in OSR when it is sent.
+_I2C_PROBE = """
+    set 0, 1 od
+    set 1, 1 od
+word: m start
+next: call start
+    ldo 0xA0
+    call wbyte
+    m sym
+    jmp 1 done
+    call wbyte
+    call stop
+    call start
+    ldo 0xA1
+    call wbyte
+    ldx 7
+rd: nop [15]
+    call clk
+    jmp x-- rd
+    set 0, 1 od          ; ninth clock with SDA released: NACK
+    wait 0 1
+    nop [15]
+    set 0, 0 od
+    call stop
+{BODY}
+done: {DONE}
+start: set 1, 1 od
+    set 0, 1 od
+    wait 0 1 [15]
+    set 1, 0 od [15]
+    set 0, 0 od [15]
+    ret
+stop: set 1, 0 od [15]
+    set 0, 1 od
+    wait 0 1 [15]
+    set 1, 1 od [15]
+    ret
+wbyte: ldx 7
+wb: out 1 od [15]
+    call clk
+    jmp x-- wb
+    set 1, 1 od [15]     ; release SDA for the ACK clock (the ACK is not checked)
+    call clk
+    ret
+clk: set 0, 1 od
+    wait 0 1             ; allows clock stretching
+    nop [15]
+    in 1
+    set 0, 0 od [7]
+    ret
+"""
+
+def i2c_probe_query():
+    return _I2C_PROBE.replace("{BODY}", "    push\n    m measlo\n    push\n    m meashi\n    push\n    jmp next").replace("{DONE}", "halt")
+
+def i2c_probe_test():
+    return _I2C_PROBE.replace("{BODY}", "    m check\n    jmp 1 halt\n    jmp next").replace(
+        "{DONE}", "m nextword\n    jmp 0 word\nhalt: halt")
+
+def i2c_clone():
+    """I2C target that answers from the learned table. Acknowledges ANY address."""
+    return """
+    set 0, 1 od
+    set 1, 1 od
+idle: wait 1 1           ; START is SDA falling while SCL is high
+    wait 1 0
+    in 0
+    jmp 0 idle
+    wait 0 0
+    call rbyte           ; address; the last bit read is R/W
+    call ack
+    jmp 1 read
+    call rbyte
+    m look
+    call ack
+    jmp idle
+read: m reply
+    ldx 7
+tx: out 1 od
+    wait 0 1
+    wait 0 0
+    jmp x-- tx
+    set 1, 1 od
+    wait 0 1             ; controller's NACK
+    wait 0 0
+    jmp idle
+rbyte: ldx 7
+rb: wait 0 1
+    in 1
+    wait 0 0
+    jmp x-- rb
+    ret
+ack: set 1, 0 od
+    wait 0 1
+    wait 0 0
+    set 1, 1 od
+    ret
+"""

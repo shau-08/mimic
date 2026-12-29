@@ -29,3 +29,8 @@ Ordinary SPI flash (full run is slow in Icarus; needs `pip install verilator`, 5
 Formal proofs (yosys only):
 
     sh formal/prove.sh
+
+I2C learn and clone (experimental):
+
+    cd test && make -f Makefile.i2c
+    python3 -m cocotb_tools.check_results results_i2c.xml

@@ -1,0 +1,10 @@
+# I2C learn and clone test:  make -f Makefile.i2c
+SIM ?= icarus
+TOPLEVEL_LANG = verilog
+VERILOG_SOURCES = $(PWD)/../src/core.v $(PWD)/../src/project.v $(PWD)/../src/model.v $(PWD)/tb_i2c.v
+COCOTB_TOPLEVEL = tb_i2c
+COCOTB_TEST_MODULES ?= test_i2c
+export PYTHONPATH := $(PWD):$(PWD)/..
+SIM_BUILD = sim_i2c
+COCOTB_RESULTS_FILE = results_i2c.xml
+include $(shell cocotb-config --makefiles)/Makefile.sim
